@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Observatório de Violência - Porto Alegre</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #1e293b;
+            --secondary: #64748b;
+            --accent: #3b82f6;
+            --danger: #ef4444;
+            --success: #10b981;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: var(--bg);
+            color: var(--primary);
+            line-height: 1.6;
+        }
+
+        header {
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            padding: 2rem 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+        }
+
+        h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+            color: var(--primary);
+        }
+
+        .subtitle {
+            color: var(--secondary);
+            font-size: 0.95rem;
+        }
+
+        nav {
+            margin-top: 1.5rem;
+            border-bottom: 2px solid var(--border);
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        nav::-webkit-scrollbar {
+            height: 4px;
+        }
+
+        nav::-webkit-scrollbar-thumb {
+            background: var(--secondary);
+            border-radius: 2px;
+        }
+
+        .nav-item {
+            display: inline-block;
+            padding: 0.75rem 1.5rem;
+            cursor: pointer;
+            color: var(--secondary);
+            font-weight: 500;
+            font-size: 0.9rem;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.2s;
+        }
+
+        .nav-item:hover {
+            color: var(--accent);
+        }
+
+        .nav-item.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+        }
+
+        main {
+            padding: 2rem 0;
+        }
+
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 8px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid var(--border);
+        }
+
+        .card h2 {
+            font-size: 1.25rem;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        .card-description {
+            color: var(--secondary);
+            font-size: 0.9rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .stat-card {
+            padding: 1.25rem;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin: 0.5rem 0;
+        }
+
+        .stat-detail {
+            font-size: 0.85rem;
+            color: var(--secondary);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin: 1.5rem 0;
+        }
+
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.875rem;
+            margin-bottom: 0.5rem;
+            background: var(--bg);
+            border-radius: 6px;
+            border: 1px solid var(--border);
+        }
+
+        .list-item-name {
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .list-item-value {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .trend-up { color: var(--danger); }
+        .trend-down { color: var(--success); }
+        .trend-neutral { color: var(--secondary); }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--border);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--accent);
+            transition: width 0.6s ease;
+        }
+
+        .insight-box {
+            background: linear-gradient(135deg, var(--accent), #8b5cf6);
+            color: white;
+            padding: 2rem;
+            border-radius: 8px;
+            margin-top: 2rem;
+        }
+
+        .insight-box h3 {
+            font-size: 1.125rem;
+            margin-bottom: 1rem;
+            font-weight: 600;
+        }
+
+        .insight-box ul {
+            list-style: none;
+        }
+
+        .insight-box li {
+            padding: 0.5rem 0;
+            font-size: 0.9rem;
+            opacity: 0.95;
+        }
+
+        footer {
+            background: var(--card);
+            border-top: 1px solid var(--border);
+            padding: 2rem 0;
+            margin-top: 3rem;
+            text-align: center;
+            color: var(--secondary);
+            font-size: 0.85rem;
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 1.5rem; }
+            .card { padding: 1.5rem; }
+            .chart-container { height: 300px; }
+            .stats-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>Observatório de Violência Letal</h1>
+            <p class="subtitle">Análise de homicídios por bairro em Porto Alegre (2019-2023)</p>
+            <nav>
+                <span class="nav-item active" data-section="temporal">Evolução Temporal</span>
+                <span class="nav-item" data-section="volatilidade">Volatilidade</span>
+                <span class="nav-item" data-section="tendencias">Tendências</span>
+                <span class="nav-item" data-section="hotspots">Concentração</span>
+                <span class="nav-item" data-section="top5">Top 5</span>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <section id="temporal" class="section active">
+            <div class="card">
+                <h2>Total de Homicídios por Ano</h2>
+                <p class="card-description">Evolução anual dos homicídios em Porto Alegre e impacto da pandemia COVID-19</p>
+                <div class="chart-container">
+                    <canvas id="chartTemporal"></canvas>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">2019 (Pré-pandemia)</div>
+                        <div class="stat-value">308</div>
+                        <div class="stat-detail">Ano base</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">2020 (Pandemia)</div>
+                        <div class="stat-value">242</div>
+                        <div class="stat-detail trend-down">↓ 21.4% vs 2019</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">2023 (Atual)</div>
+                        <div class="stat-value">259</div>
+                        <div class="stat-detail">Recuperação parcial</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="volatilidade" class="section">
+            <div class="card">
+                <h2>Volatilidade por Bairro</h2>
+                <p class="card-description">Medida de instabilidade dos números ao longo do período (desvio padrão)</p>
+                <div class="chart-container">
+                    <canvas id="chartVolatilidade"></canvas>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">Mais Volátil</div>
+                        <div class="stat-value">Santa Tereza</div>
+                        <div class="stat-detail">σ = 10.29</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Alta Instabilidade</div>
+                        <div class="stat-value">Mário Quintana</div>
+                        <div class="stat-detail">σ = 10.07</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Média Geral</div>
+                        <div class="stat-value">6.8</div>
+                        <div class="stat-detail">Desvio padrão médio</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="tendencias" class="section">
+            <div class="card">
+                <h2>Mudanças 2019 → 2023</h2>
+                <p class="card-description">Comparação entre primeiro e último ano do período</p>
+                <div id="trendsContainer"></div>
+                <div class="stats-grid" style="margin-top: 2rem;">
+                    <div class="stat-card" style="border-left: 4px solid var(--danger);">
+                        <div class="stat-label">Maior Aumento</div>
+                        <div class="stat-value trend-up">Mário Quintana</div>
+                        <div class="stat-detail">+23 casos (+575%)</div>
+                    </div>
+                    <div class="stat-card" style="border-left: 4px solid var(--success);">
+                        <div class="stat-label">Maior Redução</div>
+                        <div class="stat-value trend-down">Lomba do Pinheiro</div>
+                        <div class="stat-detail">-23 casos (-65.7%)</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="hotspots" class="section">
+            <div class="card">
+                <h2>Concentração Geográfica</h2>
+                <p class="card-description">Bairros com maior número total de homicídios no período 2019-2023</p>
+                <div class="chart-container">
+                    <canvas id="chartHotspots"></canvas>
+                </div>
+                <div id="paretoContainer" style="margin-top: 2rem;"></div>
+                <div class="stats-grid" style="margin-top: 2rem;">
+                    <div class="stat-card">
+                        <div class="stat-label">Top 3 Bairros</div>
+                        <div class="stat-value">25.0%</div>
+                        <div class="stat-detail">dos homicídios totais</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Bairro Mais Violento</div>
+                        <div class="stat-value">Rubem Berta</div>
+                        <div class="stat-detail">121 casos (8.8%)</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Total Período</div>
+                        <div class="stat-value">1.376</div>
+                        <div class="stat-detail">homicídios (2019-2023)</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="top5" class="section">
+            <div class="card">
+                <h2>Evolução dos 5 Bairros Mais Violentos</h2>
+                <p class="card-description">Acompanhamento ano a ano dos principais hot spots</p>
+                <div class="chart-container">
+                    <canvas id="chartTop5"></canvas>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card" style="background: #fee2e2;">
+                        <div class="stat-label">Rubem Berta</div>
+                        <div class="stat-value">121</div>
+                        <div class="stat-detail trend-up">+29.2% no período</div>
+                    </div>
+                    <div class="stat-card" style="background: #fef3c7;">
+                        <div class="stat-label">Restinga</div>
+                        <div class="stat-value">113</div>
+                        <div class="stat-detail trend-down">-37.8% no período</div>
+                    </div>
+                    <div class="stat-card" style="background: #dbeafe;">
+                        <div class="stat-label">Lomba do Pinheiro</div>
+                        <div class="stat-value">110</div>
+                        <div class="stat-detail trend-down">-65.7% no período</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="insight-box">
+            <h3>💡 Principais Insights</h3>
+            <ul>
+                <li>• <strong>Impacto COVID-19:</strong> Redução de 21.4% nos homicídios em 2020, possivelmente devido às restrições de mobilidade</li>
+                <li>• <strong>Concentração Espacial:</strong> Os 3 bairros mais violentos concentram 1/4 de todos os homicídios da cidade</li>
+                <li>• <strong>Alta Volatilidade:</strong> Santa Tereza e Mário Quintana apresentam as maiores oscilações anuais</li>
+                <li>• <strong>Tendência Preocupante:</strong> Rubem Berta mostra crescimento consistente ao longo do período</li>
+                <li>• <strong>Caso de Sucesso:</strong> Lomba do Pinheiro reduziu 66% dos casos entre 2019 e 2023</li>
+            </ul>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>Observatório de Violência Letal - Porto Alegre | Dados: 2019-2023</p>
+            <p style="margin-top: 0.5rem; opacity: 0.7;">Análise elaborada para fins acadêmicos e de pesquisa</p>
+        </div>
+    </footer>
+
+    <script>
+        var data = {
+            bairros: [
+                { nome: "RESTINGA", y2019: 37, y2020: 16, y2021: 18, y2022: 19, y2023: 23, total: 113 },
+                { nome: "LOMBA DO PINHEIRO", y2019: 35, y2020: 10, y2021: 27, y2022: 26, y2023: 12, total: 110 },
+                { nome: "RUBEM BERTA", y2019: 24, y2020: 13, y2021: 26, y2022: 27, y2023: 31, total: 121 },
+                { nome: "SARANDI", y2019: 23, y2020: 11, y2021: 11, y2022: 17, y2023: 7, total: 69 },
+                { nome: "CASCATA", y2019: 15, y2020: 11, y2021: 15, y2022: 13, y2023: 6, total: 60 },
+                { nome: "SANTA TEREZA", y2019: 8, y2020: 16, y2021: 15, y2022: 32, y2023: 8, total: 79 },
+                { nome: "PARTENON", y2019: 4, y2020: 14, y2021: 10, y2022: 12, y2023: 6, total: 46 },
+                { nome: "MARIO QUINTANA", y2019: 4, y2020: 1, y2021: 2, y2022: 14, y2023: 27, total: 48 },
+                { nome: "PASSO DAS PEDRAS", y2019: 4, y2020: 10, y2021: 3, y2022: 6, y2023: 16, total: 39 },
+                { nome: "CRISTAL", y2019: 4, y2020: 8, y2021: 5, y2022: 10, y2023: 4, total: 31 }
+            ]
+        };
+
+        document.querySelectorAll('.nav-item').forEach(function(item) {
+            item.addEventListener('click', function() {
+                var section = this.getAttribute('data-section');
+                
+                document.querySelectorAll('.nav-item').forEach(function(i) {
+                    i.classList.remove('active');
+                });
+                this.classList.add('active');
+                
+                document.querySelectorAll('.section').forEach(function(s) {
+                    s.classList.remove('active');
+                });
+                document.getElementById(section).classList.add('active');
+            });
+        });
+
+        var temporalData = [
+            { ano: 2019, total: 308 },
+            { ano: 2020, total: 242 },
+            { ano: 2021, total: 272 },
+            { ano: 2022, total: 295 },
+            { ano: 2023, total: 259 }
+        ];
+
+        new Chart(document.getElementById('chartTemporal'), {
+            type: 'line',
+            data: {
+                labels: temporalData.map(function(d) { return d.ano; }),
+                datasets: [{
+                    label: 'Total de Homicídios',
+                    data: temporalData.map(function(d) { return d.total; }),
+                    borderColor: '#ef4444',
+                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                    borderWidth: 3,
+                    tension: 0.3,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: { beginAtZero: true }
+                }
+            }
+        });
+
+        var volatilityData = data.bairros.map(function(b) {
+            var values = [b.y2019, b.y2020, b.y2021, b.y2022, b.y2023];
+            var mean = values.reduce(function(a, c) { return a + c; }, 0) / 5;
+            var variance = values.reduce(function(a, c) { return a + Math.pow(c - mean, 2); }, 0) / 5;
+            return {
+                bairro: b.nome,
+                volatilidade: Math.sqrt(variance)
+            };
+        }).sort(function(a, b) { return b.volatilidade - a.volatilidade; });
+
+        new Chart(document.getElementById('chartVolatilidade'), {
+            type: 'bar',
+            data: {
+                labels: volatilityData.map(function(d) { return d.bairro; }),
+                datasets: [{
+                    label: 'Volatilidade',
+                    data: volatilityData.map(function(d) { return d.volatilidade; }),
+                    backgroundColor: '#8b5cf6'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: 'y',
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+
+        var trendData = data.bairros.map(function(b) {
+            return {
+                bairro: b.nome,
+                mudanca: b.y2023 - b.y2019,
+                percentual: ((b.y2023 - b.y2019) / b.y2019 * 100).toFixed(1)
+            };
+        }).sort(function(a, b) { return a.mudanca - b.mudanca; });
+
+        var trendsContainer = document.getElementById('trendsContainer');
+        trendData.forEach(function(d) {
+            var trendClass = d.mudanca > 0 ? 'trend-up' : d.mudanca < 0 ? 'trend-down' : 'trend-neutral';
+            var icon = d.mudanca > 0 ? '↑' : d.mudanca < 0 ? '↓' : '→';
+            var sinal = d.mudanca > 0 ? '+' : '';
+            trendsContainer.innerHTML += '<div class="list-item"><span class="list-item-name">' + d.bairro + '</span><span class="list-item-value ' + trendClass + '">' + icon + ' ' + sinal + d.mudanca + ' (' + sinal + d.percentual + '%)</span></div>';
+        });
+
+        var hotspots = data.bairros.sort(function(a, b) { return b.total - a.total; });
+        
+        new Chart(document.getElementById('chartHotspots'), {
+            type: 'bar',
+            data: {
+                labels: hotspots.map(function(d) { return d.nome; }),
+                datasets: [{
+                    label: 'Total de Homicídios',
+                    data: hotspots.map(function(d) { return d.total; }),
+                    backgroundColor: ['#ef4444', '#f97316', '#eab308', '#84cc16', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6', '#d946ef', '#ec4899']
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+
+        var totalGeral = hotspots.reduce(function(sum, b) { return sum + b.total; }, 0);
+        var accumulated = 0;
+        var paretoContainer = document.getElementById('paretoContainer');
+        var colors = ['#ef4444', '#f97316', '#eab308', '#84cc16', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6', '#d946ef', '#ec4899'];
+        
+        hotspots.forEach(function(d, i) {
+            accumulated += d.total;
+            var percent = (d.total / totalGeral * 100).toFixed(1);
+            var accPercent = (accumulated / totalGeral * 100).toFixed(1);
+            
+            paretoContainer.innerHTML += '<div style="margin-bottom: 1rem;"><div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; font-size: 0.85rem;"><span style="font-weight: 500;">' + d.nome + '</span><span style="color: var(--secondary);">' + percent + '% | Acum: ' + accPercent + '%</span></div><div class="progress-bar"><div class="progress-fill" style="width: ' + accPercent + '%; background: ' + colors[i] + ';"></div></div></div>';
+        });
+
+        var years = [2019, 2020, 2021, 2022, 2023];
+        var top5 = data.bairros.slice(0, 5);
+        var chartColors = ['#ef4444', '#f97316', '#eab308', '#84cc16', '#22c55e'];
+
+        new Chart(document.getElementById('chartTop5'), {
+            type: 'line',
+            data: {
+                labels: years,
+                datasets: top5.map(function(b, i) {
+                    return {
+                        label: b.nome,
+                        data: [b.y2019, b.y2020, b.y2021, b.y2022, b.y2023],
+                        borderColor: chartColors[i],
+                        backgroundColor: chartColors[i] + '20',
+                        borderWidth: 2,
+                        tension: 0.3
+                    };
+                })
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
